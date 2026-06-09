@@ -1,0 +1,76 @@
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id            String        @id @default(uuid())
+  email         String        @unique
+  password      String // Hashed password
+  name          String
+  role          String        @default("STUDENT") // "ADMIN" or "STUDENT"
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  quizAttempts  QuizAttempt[]
+
+  @@map("users")
+}
+
+model Subject {
+  id           String        @id @default(uuid())
+  name         String        @unique
+  description  String?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  questions    Question[]
+  uploadedPdfs UploadedPdf[]
+  quizAttempts QuizAttempt[]
+
+  @@map("subjects")
+}
+
+model Question {
+  id            String   @id @default(uuid())
+  subjectId     String
+  subject       Subject  @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  text          String
+  options       String // Stringified JSON array of strings e.g. ["Option A", "Option B", "Option C", "Option D"]
+  correctAnswer String // E.g., "A", "B", "C", or "D" (or index)
+  explanation   String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@map("questions")
+}
+
+model UploadedPdf {
+  id         String            @id @default(uuid())
+  filename   String
+  filePath   String
+  status     String            @default("PENDING") // "PENDING", "PROCESSING", "SUCCESS", "FAILED"
+  error      String?
+  subjectId  String?
+  subject    Subject?          @relation(fields: [subjectId], references: [id], onDelete: SetNull)
+  createdAt  DateTime          @default(now())
+  updatedAt  DateTime          @updatedAt
+
+  @@map("uploaded_pdfs")
+}
+
+model QuizAttempt {
+  id         String   @id @default(uuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subjectId  String
+  subject    Subject  @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  score      Int
+  maxScore   Int
+  answers    String // Stringified JSON map of Question ID to Student's Selected Answer letter
+  createdAt  DateTime @default(now())
+
+  @@map("quiz_attempts")
+}
